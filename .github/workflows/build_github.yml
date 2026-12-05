@@ -93,6 +93,8 @@ jobs:
           sudo rm -rf /var/log/*
           sudo apt-get clean
           sudo apt-get autoremove -y --purge
+          sudo rm -rf /usr/lib/llvm-* /usr/local/cargo /usr/local/rustup /usr/share/rust* 2>/dev/null || true
+          sudo journalctl --vacuum-size=1M 2>/dev/null || true
           
           echo "=== Storage after extreme purge (130+ GB available on native NVMe SSD) ==="
           df -h /
@@ -150,6 +152,8 @@ jobs:
               "platform/tools/test/connectivity", "platform/tools/tradefederation",
               "platform/tools/tradefederation/contrib", "platform/tools/tradefederation/prebuilts",
               "platform/external/deqp", "platform/packages/apps/Test/connectivity",
+              "platform/external/autotest", "platform/external/ltp", "platform/external/igt-gpu-tools",
+              "platform/external/chromium-webview/prebuilt/x86", "platform/external/chromium-webview/prebuilt/x86_64",
               "platform/packages/apps/Browser2", "platform/packages/apps/Calendar", "platform/packages/apps/Camera2",
               "platform/packages/apps/Contacts", "platform/packages/apps/DeskClock", "platform/packages/apps/Dialer",
               "platform/packages/apps/Gallery2", "platform/packages/apps/HTMLViewer", "platform/packages/apps/Messaging",
