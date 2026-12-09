@@ -251,14 +251,27 @@ jobs:
                   f.write(line + chr(10))
           print(f"=== Successfully dynamically generated remove_bloat.xml with {removed_count} active projects removed ===")
           PYEOF
-      - name: Sync Source Tree
+      - name: Sync Source Tree (2-Batch Sync to Prevent Disk Exhaustion)
         run: |
           cd $WORK_DIR
           echo "=== Storage before source tree sync ==="
           df -h .
-          repo sync -c -j4 --force-sync --no-clone-bundle --no-tags --prune || \
-          (echo "=== Retry 1 with -j2 ===" && sleep 10 && repo sync -c -j2 --force-sync --no-clone-bundle --no-tags --prune) || \
-          (echo "=== Retry 2 with -j1 ===" && sleep 15 && repo sync -c -j1 --force-sync --no-clone-bundle --no-tags --prune)
+          repo list -n > /tmp/all_projects.txt
+          TOTAL=$(wc -l < /tmp/all_projects.txt)
+          HALF=$(( (TOTAL + 1) / 2 ))
+          head -n $HALF /tmp/all_projects.txt > /tmp/batch1.txt
+          tail -n +$((HALF + 1)) /tmp/all_projects.txt > /tmp/batch2.txt
+          echo "=== Syncing Batch 1 ($HALF of $TOTAL projects) ==="
+          xargs -a /tmp/batch1.txt repo sync -c -j4 --force-sync --no-clone-bundle --no-tags --prune || \
+          (echo "=== Batch 1 Retry 1 (-j2) ===" && sleep 10 && xargs -a /tmp/batch1.txt repo sync -c -j2 --force-sync --no-clone-bundle --no-tags --prune) || \
+          (echo "=== Batch 1 Retry 2 (-j1) ===" && sleep 15 && xargs -a /tmp/batch1.txt repo sync -c -j1 --force-sync --no-clone-bundle --no-tags --prune)
+          echo "=== Cleaning .repo git objects after Batch 1 ==="
+          rm -rf .repo/projects .repo/project-objects
+          df -h .
+          echo "=== Syncing Batch 2 (remaining projects) ==="
+          xargs -a /tmp/batch2.txt repo sync -c -j4 --force-sync --no-clone-bundle --no-tags --prune || \
+          (echo "=== Batch 2 Retry 1 (-j2) ===" && sleep 10 && xargs -a /tmp/batch2.txt repo sync -c -j2 --force-sync --no-clone-bundle --no-tags --prune) || \
+          (echo "=== Batch 2 Retry 2 (-j1) ===" && sleep 15 && xargs -a /tmp/batch2.txt repo sync -c -j1 --force-sync --no-clone-bundle --no-tags --prune)
           echo "=== Storage after source tree sync ==="
           df -h .
 
